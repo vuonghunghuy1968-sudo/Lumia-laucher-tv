@@ -1,0 +1,43 @@
+name: Build Lumia Launcher APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: |
+          ZIP_FILE=$(ls -1 *.zip | head -n 1)
+          echo "Using zip: $ZIP_FILE"
+          rm -rf build_src && mkdir -p build_src
+          unzip -o "$ZIP_FILE" -d build_src
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        working-directory: build_src
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lumia-Launcher-APK
+          path: build_src/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
